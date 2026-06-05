@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login | JobPortal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="toast-container"></div>
+
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <div class="auth-logo">
+          <div class="logo-icon">J</div>
+          JobPortal
+        </div>
+
+        <!-- Tab Switcher -->
+        <div class="tab-switcher">
+          <button class="tab-btn active" data-tab="login">Sign In</button>
+          <button class="tab-btn" data-tab="register">Create Account</button>
+        </div>
+      </div>
+
+      <div class="auth-card-body">
+
+        <!-- LOGIN FORM -->
+        <div id="login-tab" class="tab-panel">
+          <div id="login-alert" class="hidden"></div>
+          <form id="login-form">
+            <div class="form-group" style="margin-bottom:16px">
+              <label class="form-label">Email Address <span>*</span></label>
+              <input type="email" class="form-input" id="login-email" placeholder="you@example.com" required />
+            </div>
+            <div class="form-group" style="margin-bottom:20px">
+              <label class="form-label">Password <span>*</span></label>
+              <input type="password" class="form-input" id="login-password" placeholder="Enter your password" required />
+            </div>
+            <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-btn">
+              Sign In
+            </button>
+          </form>
+          <div class="auth-footer">
+            Demo: <strong>demo@employer.com</strong> or <strong>demo@student.com</strong> | pw: <strong>password123</strong>
+          </div>
+        </div>
+
+        <!-- REGISTER FORM -->
+        <div id="register-tab" class="tab-panel hidden">
+          <div id="register-alert" class="hidden"></div>
+
+          <!-- Role Selector -->
+          <div style="margin-bottom:20px">
+            <p style="font-size:13px;font-weight:600;margin-bottom:10px;">I am a...</p>
+            <div class="role-selector">
+              <label class="role-card">
+                <input type="radio" name="role" value="student" checked />
+                <div class="role-card-inner">
+                  <div class="role-icon">🎓</div>
+                  <div class="role-label">Student</div>
+                  <div class="role-desc">Looking for jobs</div>
+                </div>
+              </label>
+              <label class="role-card">
+                <input type="radio" name="role" value="employer" />
+                <div class="role-card-inner">
+                  <div class="role-icon">🏢</div>
+                  <div class="role-label">Employer</div>
+                  <div class="role-desc">Hiring talent</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <form id="register-form">
+            <div class="form-group" style="margin-bottom:16px">
+              <label class="form-label">Full Name <span>*</span></label>
+              <input type="text" class="form-input" id="reg-name" placeholder="John Doe" required />
+            </div>
+            <div class="form-group" style="margin-bottom:16px" id="company-field" style="display:none">
+              <label class="form-label">Company Name</label>
+              <input type="text" class="form-input" id="reg-company" placeholder="Your company (for employers)" />
+            </div>
+            <div class="form-group" style="margin-bottom:16px">
+              <label class="form-label">Email Address <span>*</span></label>
+              <input type="email" class="form-input" id="reg-email" placeholder="you@example.com" required />
+            </div>
+            <div class="form-group" style="margin-bottom:20px">
+              <label class="form-label">Password <span>*</span></label>
+              <input type="password" class="form-input" id="reg-password" placeholder="At least 6 characters" required minlength="6" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-block btn-lg" id="register-btn">
+              Create Account
+            </button>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+
+    // --- Tab Switching ---
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        document.getElementById('login-tab').classList.toggle('hidden', tab !== 'login');
+        document.getElementById('register-tab').classList.toggle('hidden', tab !== 'register');
+      });
+    });
+
+    // --- Show company field for employer ---
+    document.querySelectorAll('input[name="role"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        const isEmployer = radio.value === 'employer';
+        document.getElementById('company-field').style.display = isEmployer ? 'flex' : 'none';
+      });
+    });
+
+    // --- Toast ---
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.innerHTML = `<span class="toast-dot"></span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3500);
+    }
+
+    function showAlert(id, message, type) {
+      const el = document.getElementById(id);
+      el.className = `alert alert-${type}`;
+      el.textContent = message;
+      el.classList.remove('hidden');
+    }
+
+    // --- Login ---
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('login-btn');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+
+      try {
+        const res = await fetch(`${API}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('login-email').value.trim(),
+            password: document.getElementById('login-password').value,
+          }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.message || 'Login failed');
+
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        showToast('Logged in successfully!', 'success');
+
+        setTimeout(() => {
+          if (data.user.role === 'employer') {
+            window.location.href = 'employer-dashboard.html';
+          } else {
+            window.location.href = 'index.html';
+          }
+        }, 800);
+      } catch (err) {
+        showAlert('login-alert', err.message, 'error');
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+      }
+    });
+
+    // --- Register ---
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('register-btn');
+      btn.disabled = true;
+      btn.textContent = 'Creating account...';
+      const role = document.querySelector('input[name="role"]:checked').value;
+
+      try {
+        const res = await fetch(`${API}/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('reg-name').value.trim(),
+            email: document.getElementById('reg-email').value.trim(),
+            password: document.getElementById('reg-password').value,
+            role,
+            company: document.getElementById('reg-company').value.trim(),
+          }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.message || 'Registration failed');
+
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        showToast('Account created!', 'success');
+
+        setTimeout(() => {
+          window.location.href = role === 'employer' ? 'employer-dashboard.html' : 'index.html';
+        }, 800);
+      } catch (err) {
+        showAlert('register-alert', err.message, 'error');
+        btn.disabled = false;
+        btn.textContent = 'Create Account';
+      }
+    });
+
+    // Redirect if already logged in
+    if (localStorage.getItem('token')) {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      if (user.role === 'employer') window.location.href = 'employer-dashboard.html';
+      else window.location.href = 'index.html';
+    }
+  </script>
+</body>
+</html>

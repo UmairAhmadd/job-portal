@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JobPortal — Find Your Dream Job</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="toast-container"></div>
+
+  <!-- ===== NAVBAR ===== -->
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a href="index.html" class="navbar-logo">
+        <div class="logo-icon">J</div>
+        JobPortal
+      </a>
+      <div class="navbar-nav">
+        <a href="#" id="nav-all" class="active" onclick="navFilter(null, null, this); return false;">Find Jobs</a>
+        <a href="#" id="nav-internship" onclick="navFilter('type', 'internship', this); return false;">Internships</a>
+        <a href="#" id="nav-remote" onclick="navFilter('locationType', 'remote', this); return false;">Remote</a>
+      </div>
+      <div class="navbar-actions" id="navbar-actions">
+        <!-- Filled by JS -->
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===== HERO ===== -->
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-badge">
+        <span></span> 1,200+ new jobs this week
+      </div>
+      <h1>Find the <span class="highlight">Perfect Job</span><br/>or Internship for You</h1>
+      <p>Browse thousands of opportunities from top companies. Your next career move starts here.</p>
+
+      <div class="search-bar" id="search-bar">
+        <div class="search-input-group">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="search-input" placeholder="Job title, keyword, or company" />
+        </div>
+        <div class="search-input-group">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <input type="text" id="location-input" placeholder="City, state, or remote" />
+        </div>
+        <button class="btn btn-primary" onclick="applyFilters()">Search Jobs</button>
+      </div>
+
+      <div class="hero-stats">
+        <div class="hero-stat"><strong id="stat-jobs">...</strong><span>Jobs Posted</span></div>
+        <div class="hero-stat"><strong>500+</strong><span>Companies</span></div>
+        <div class="hero-stat"><strong>50k+</strong><span>Job Seekers</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <div class="container">
+    <div class="jobs-layout">
+
+      <!-- Jobs List -->
+      <div class="jobs-main">
+        <div class="section-header">
+          <h2 class="section-title">Latest Opportunities</h2>
+          <span class="section-count" id="jobs-count"></span>
+        </div>
+
+        <div id="jobs-container">
+          <div class="loading-spinner">
+            <div class="spinner"></div>
+            <span>Loading jobs...</span>
+          </div>
+        </div>
+
+        <div class="pagination" id="pagination"></div>
+      </div>
+
+      <!-- Filter Sidebar -->
+      <aside class="jobs-sidebar">
+        <div class="filter-card">
+          <div class="filter-title">
+            Filters
+            <button class="filter-clear" onclick="clearFilters()">Clear all</button>
+          </div>
+
+          <div class="filter-group">
+            <div class="filter-group-title">Category</div>
+            <select id="filter-category">
+              <option value="">All Categories</option>
+              <option>Technology</option>
+              <option>Design</option>
+              <option>Marketing</option>
+              <option>Data Science</option>
+              <option>Finance</option>
+              <option>Healthcare</option>
+              <option>Education</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <div class="filter-group-title">Job Type</div>
+            <div class="checkbox-group">
+              <label class="checkbox-item">
+                <input type="checkbox" value="job" id="type-job" /> Full-time Job
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" value="internship" id="type-internship" /> Internship
+              </label>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <div class="filter-group-title">Work Mode</div>
+            <div class="checkbox-group">
+              <label class="checkbox-item">
+                <input type="checkbox" value="remote" id="mode-remote" /> Remote
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" value="onsite" id="mode-onsite" /> On-site
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" value="hybrid" id="mode-hybrid" /> Hybrid
+              </label>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <div class="filter-group-title">Experience Level</div>
+            <div class="checkbox-group">
+              <label class="checkbox-item">
+                <input type="checkbox" value="entry" id="exp-entry" /> Entry Level
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" value="mid" id="exp-mid" /> Mid Level
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" value="senior" id="exp-senior" /> Senior Level
+              </label>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <div class="filter-group-title">Salary Range ($/yr)</div>
+            <div class="salary-inputs">
+              <input type="number" id="salary-min" placeholder="Min" />
+              <input type="number" id="salary-max" placeholder="Max" />
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-block" onclick="applyFilters()">Apply Filters</button>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span class="footer-copy">© 2024 JobPortal. All rights reserved.</span>
+      <div class="footer-links">
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+    let currentPage = 1;
+    let currentFilters = {};
+
+    // --- Auth helpers ---
+    function getToken() { return localStorage.getItem('token'); }
+    function getUser() {
+      try { return JSON.parse(localStorage.getItem('user') || 'null'); } catch { return null; }
+    }
+
+    function authHeader() {
+      const t = getToken();
+      return t ? { 'Authorization': `Bearer ${t}` } : {};
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const t = document.createElement('div');
+      t.className = `toast toast-${type}`;
+      t.innerHTML = `<span class="toast-dot"></span><span>${msg}</span>`;
+      c.appendChild(t);
+      setTimeout(() => t.remove(), 3500);
+    }
+
+    // --- Navbar ---
+    function renderNavbar() {
+      const user = getUser();
+      const actions = document.getElementById('navbar-actions');
+      if (user) {
+        actions.innerHTML = `
+          <div class="user-menu">
+            <div class="user-avatar">${user.name.charAt(0).toUpperCase()}</div>
+            <span class="user-name">${user.name}</span>
+            ${user.role === 'employer'
+              ? `<a href="employer-dashboard.html" class="btn btn-outline btn-sm">Dashboard</a>`
+              : ''}
+            <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
+          </div>`;
+      } else {
+        actions.innerHTML = `
+          <a href="login.html" class="btn btn-ghost btn-sm">Login</a>
+          <a href="login.html" class="btn btn-primary btn-sm">Register</a>`;
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.reload();
+    }
+
+    // --- Format salary ---
+    function formatSalary(min, max, type) {
+      if (!min && !max) return 'Salary N/A';
+      const fmt = (n) => n >= 1000 ? `$${(n/1000).toFixed(0)}k` : `$${n}`;
+      const suffix = type === 'internship' ? '/mo' : '/yr';
+      if (min && max) return `${fmt(min)} – ${fmt(max)}${suffix}`;
+      if (min) return `From ${fmt(min)}${suffix}`;
+      return `Up to ${fmt(max)}${suffix}`;
+    }
+
+    function timeAgo(dateStr) {
+      const diff = Date.now() - new Date(dateStr);
+      const days = Math.floor(diff / 86400000);
+      if (days === 0) return 'Today';
+      if (days === 1) return '1 day ago';
+      if (days < 7) return `${days} days ago`;
+      if (days < 30) return `${Math.floor(days/7)} weeks ago`;
+      return `${Math.floor(days/30)} months ago`;
+    }
+
+    function getInitials(name) {
+      return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    }
+
+    function locationBadge(t) {
+      const map = { remote: 'badge-remote', onsite: 'badge-onsite', hybrid: 'badge-hybrid' };
+      return `<span class="badge ${map[t] || 'badge-remote'}">${t}</span>`;
+    }
+
+    // --- Render job card ---
+    function renderJobCard(job) {
+      const initials = getInitials(job.company);
+      const skills = (job.skills || []).slice(0, 4).map(s =>
+        `<span class="skill-tag">${s}</span>`).join('');
+      const moreSkills = job.skills && job.skills.length > 4
+        ? `<span class="skill-tag">+${job.skills.length - 4}</span>` : '';
+
+      return `
+        <div class="job-card" onclick="window.location.href='job-detail.html?id=${job._id}'">
+          <div class="job-card-top">
+            <div class="company-logo">${initials}</div>
+            <div class="job-card-info">
+              <div class="job-card-title">${job.title}</div>
+              <div class="job-card-company">
+                ${job.company}
+                <span style="color:var(--border)">•</span>
+                <span style="font-size:12px">${job.location}</span>
+              </div>
+            </div>
+          </div>
+          <div class="job-card-badges">
+            ${job.paymentVerified ? '<span class="badge badge-verified">✓ Verified</span>' : ''}
+            ${locationBadge(job.locationType)}
+            <span class="badge ${job.type === 'internship' ? 'badge-internship' : 'badge-job'}">${job.type === 'internship' ? 'Internship' : 'Full-time'}</span>
+            <span class="applicants-count" style="margin-left:auto">${job.applicantsCount || 0} applicants</span>
+          </div>
+          <div class="skills-tags">${skills}${moreSkills}</div>
+          <div class="job-card-footer">
+            <div class="salary-range">
+              ${formatSalary(job.salaryMin, job.salaryMax, job.type)}
+              <span style="margin-left:8px;font-size:12px;color:var(--text-light)">${timeAgo(job.createdAt)}</span>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="event.stopPropagation(); applyJob('${job._id}', event)">Apply Now</button>
+          </div>
+        </div>`;
+    }
+
+    // --- Load jobs ---
+    async function loadJobs(page = 1) {
+      currentPage = page;
+      const container = document.getElementById('jobs-container');
+      container.innerHTML = `<div class="loading-spinner"><div class="spinner"></div><span>Loading jobs...</span></div>`;
+
+      try {
+        const params = new URLSearchParams({ page, limit: 6, ...currentFilters });
+        const res = await fetch(`${API}/jobs?${params}`);
+        const data = await res.json();
+
+        document.getElementById('stat-jobs').textContent = data.total + '+';
+        document.getElementById('jobs-count').textContent = `${data.total} positions found`;
+
+        if (!data.jobs || data.jobs.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <h3>No jobs found</h3>
+              <p>Try adjusting your filters or search terms.</p>
+              <button class="btn btn-outline mt-16" onclick="clearFilters()">Clear Filters</button>
+            </div>`;
+          document.getElementById('pagination').innerHTML = '';
+          return;
+        }
+
+        container.innerHTML = `<div class="jobs-grid">${data.jobs.map(renderJobCard).join('')}</div>`;
+        renderPagination(data.page, data.pages);
+      } catch (err) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h3>Could not load jobs</h3>
+            <p>Make sure the backend server is running on port 5000.</p>
+            <button class="btn btn-outline mt-16" onclick="loadJobs()">Retry</button>
+          </div>`;
+      }
+    }
+
+    function renderPagination(current, total) {
+      if (total <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+      let html = '';
+      if (current > 1) html += `<button class="page-btn" onclick="loadJobs(${current - 1})">←</button>`;
+      for (let i = 1; i <= total; i++) {
+        html += `<button class="page-btn ${i === current ? 'active' : ''}" onclick="loadJobs(${i})">${i}</button>`;
+      }
+      if (current < total) html += `<button class="page-btn" onclick="loadJobs(${current + 1})">→</button>`;
+      document.getElementById('pagination').innerHTML = html;
+    }
+
+    // --- Apply filters ---
+    function applyFilters() {
+      currentFilters = {};
+      const search = document.getElementById('search-input').value.trim();
+      const location = document.getElementById('location-input').value.trim();
+      const category = document.getElementById('filter-category').value;
+      const salaryMin = document.getElementById('salary-min').value;
+      const salaryMax = document.getElementById('salary-max').value;
+
+      if (search) currentFilters.search = search;
+      if (location) currentFilters.location = location;
+      if (category) currentFilters.category = category;
+      if (salaryMin) currentFilters.salaryMin = salaryMin;
+      if (salaryMax) currentFilters.salaryMax = salaryMax;
+
+      // Job types
+      const types = ['job', 'internship'].filter(v => document.getElementById(`type-${v}`).checked);
+      if (types.length === 1) currentFilters.type = types[0];
+
+      // Location types
+      const modes = ['remote', 'onsite', 'hybrid'].filter(v => document.getElementById(`mode-${v}`).checked);
+      if (modes.length === 1) currentFilters.locationType = modes[0];
+
+      // Experience
+      const exps = ['entry', 'mid', 'senior'].filter(v => document.getElementById(`exp-${v}`).checked);
+      if (exps.length === 1) currentFilters.experience = exps[0];
+
+      loadJobs(1);
+    }
+
+    function clearFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('location-input').value = '';
+      document.getElementById('filter-category').value = '';
+      document.getElementById('salary-min').value = '';
+      document.getElementById('salary-max').value = '';
+      ['job','internship'].forEach(v => document.getElementById(`type-${v}`).checked = false);
+      ['remote','onsite','hybrid'].forEach(v => document.getElementById(`mode-${v}`).checked = false);
+      ['entry','mid','senior'].forEach(v => document.getElementById(`exp-${v}`).checked = false);
+      currentFilters = {};
+      loadJobs(1);
+    }
+
+    // --- Apply to job ---
+    async function applyJob(jobId, event) {
+      const user = getUser();
+      if (!user) { window.location.href = 'login.html'; return; }
+      if (user.role !== 'student') {
+        showToast('Only students can apply to jobs.', 'error'); return;
+      }
+
+      const btn = event.target;
+      btn.disabled = true;
+      btn.textContent = '...';
+
+      try {
+        const res = await fetch(`${API}/applications/${jobId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeader() },
+          body: JSON.stringify({ coverLetter: '' }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        btn.textContent = 'Applied ✓';
+        btn.style.background = 'var(--success)';
+        showToast('Application submitted!', 'success');
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Apply Now';
+        showToast(err.message, 'error');
+      }
+    }
+
+    // --- Navbar quick-filter ---
+    function navFilter(key, value, el) {
+      document.querySelectorAll('.navbar-nav a').forEach(a => a.classList.remove('active'));
+      el.classList.add('active');
+
+      // Reset all filter inputs
+      document.getElementById('search-input').value = '';
+      document.getElementById('location-input').value = '';
+      document.getElementById('filter-category').value = '';
+      document.getElementById('salary-min').value = '';
+      document.getElementById('salary-max').value = '';
+      ['job', 'internship'].forEach(v => document.getElementById(`type-${v}`).checked = false);
+      ['remote', 'onsite', 'hybrid'].forEach(v => document.getElementById(`mode-${v}`).checked = false);
+      ['entry', 'mid', 'senior'].forEach(v => document.getElementById(`exp-${v}`).checked = false);
+
+      currentFilters = {};
+      if (key === 'type') {
+        currentFilters.type = value;
+        document.getElementById(`type-${value}`).checked = true;
+      } else if (key === 'locationType') {
+        currentFilters.locationType = value;
+        document.getElementById(`mode-${value}`).checked = true;
+      }
+
+      loadJobs(1);
+    }
+
+    // --- URL params pre-filter (for direct links / bookmarks) ---
+    function readUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const type = params.get('type');
+      const locationType = params.get('locationType');
+
+      if (type) {
+        const el = document.getElementById(`type-${type}`);
+        if (el) {
+          el.checked = true;
+          currentFilters.type = type;
+          if (type === 'internship') setNavActive(document.getElementById('nav-internship'));
+        }
+      }
+      if (locationType) {
+        const el = document.getElementById(`mode-${locationType}`);
+        if (el) {
+          el.checked = true;
+          currentFilters.locationType = locationType;
+          if (locationType === 'remote') setNavActive(document.getElementById('nav-remote'));
+        }
+      }
+    }
+
+    function setNavActive(el) {
+      document.querySelectorAll('.navbar-nav a').forEach(a => a.classList.remove('active'));
+      if (el) el.classList.add('active');
+    }
+
+    // --- Enter key search ---
+    ['search-input', 'location-input'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', e => {
+        if (e.key === 'Enter') applyFilters();
+      });
+    });
+
+    // --- Init ---
+    renderNavbar();
+    readUrlParams();
+    loadJobs(1);
+  </script>
+</body>
+</html>

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Detail | JobPortal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="toast-container"></div>
+
+  <!-- ===== NAVBAR ===== -->
+  <nav class="navbar">
+    <div class="container navbar-inner">
+      <a href="index.html" class="navbar-logo">
+        <div class="logo-icon">J</div>
+        JobPortal
+      </a>
+      <div class="navbar-nav">
+        <a href="index.html">Find Jobs</a>
+        <a href="index.html?type=internship">Internships</a>
+        <a href="index.html?locationType=remote">Remote</a>
+      </div>
+      <div class="navbar-actions" id="navbar-actions"></div>
+    </div>
+  </nav>
+
+  <!-- ===== DETAIL LAYOUT ===== -->
+  <div class="container">
+    <div id="job-detail-content">
+      <div class="loading-spinner" style="padding:80px 0">
+        <div class="spinner"></div>
+        <span>Loading job details...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apply Modal -->
+  <div class="modal-overlay hidden" id="apply-modal">
+    <div class="modal">
+      <h2>Apply for this Position</h2>
+      <p>Write a brief cover letter (optional but recommended).</p>
+      <textarea id="cover-letter" placeholder="Introduce yourself and explain why you'd be a great fit..."></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="submit-apply-btn" onclick="submitApplication()">Submit Application</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span class="footer-copy">© 2024 JobPortal. All rights reserved.</span>
+      <div class="footer-links">
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+    let currentJobId = null;
+
+    function getToken() { return localStorage.getItem('token'); }
+    function getUser() {
+      try { return JSON.parse(localStorage.getItem('user') || 'null'); } catch { return null; }
+    }
+    function authHeader() {
+      const t = getToken();
+      return t ? { 'Authorization': `Bearer ${t}` } : {};
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const t = document.createElement('div');
+      t.className = `toast toast-${type}`;
+      t.innerHTML = `<span class="toast-dot"></span><span>${msg}</span>`;
+      c.appendChild(t);
+      setTimeout(() => t.remove(), 3500);
+    }
+
+    function renderNavbar() {
+      const user = getUser();
+      const actions = document.getElementById('navbar-actions');
+      if (user) {
+        actions.innerHTML = `
+          <div class="user-menu">
+            <div class="user-avatar">${user.name.charAt(0).toUpperCase()}</div>
+            <span class="user-name">${user.name}</span>
+            ${user.role === 'employer' ? `<a href="employer-dashboard.html" class="btn btn-outline btn-sm">Dashboard</a>` : ''}
+            <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
+          </div>`;
+      } else {
+        actions.innerHTML = `
+          <a href="login.html" class="btn btn-ghost btn-sm">Login</a>
+          <a href="login.html" class="btn btn-primary btn-sm">Register</a>`;
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = 'login.html';
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return 'No deadline';
+      return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    function formatSalary(min, max, type) {
+      if (!min && !max) return 'Not specified';
+      const fmt = (n) => n >= 1000 ? `$${(n/1000).toFixed(0)}k` : `$${n}`;
+      const suffix = type === 'internship' ? '/mo' : '/yr';
+      if (min && max) return `${fmt(min)} – ${fmt(max)}${suffix}`;
+      if (min) return `From ${fmt(min)}${suffix}`;
+      return `Up to ${fmt(max)}${suffix}`;
+    }
+
+    function timeAgo(dateStr) {
+      const diff = Date.now() - new Date(dateStr);
+      const days = Math.floor(diff / 86400000);
+      if (days === 0) return 'Today';
+      if (days === 1) return '1 day ago';
+      if (days < 7) return `${days} days ago`;
+      return `${Math.floor(days/7)} weeks ago`;
+    }
+
+    function getInitials(name) {
+      return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    }
+
+    async function loadJob(id) {
+      try {
+        const res = await fetch(`${API}/jobs/${id}`);
+        if (!res.ok) throw new Error('Job not found');
+        const job = await res.json();
+        currentJobId = job._id;
+        document.title = `${job.title} at ${job.company} | JobPortal`;
+        renderJob(job);
+      } catch (err) {
+        document.getElementById('job-detail-content').innerHTML = `
+          <div class="empty-state" style="padding:80px 0">
+            <h3>Job not found</h3>
+            <p>${err.message}</p>
+            <a href="index.html" class="btn btn-primary mt-16">Back to Jobs</a>
+          </div>`;
+      }
+    }
+
+    function renderJob(job) {
+      const skills = (job.skills || []).map(s => `<span class="skill-tag">${s}</span>`).join('');
+      const requirements = (job.requirements || []).map(r =>
+        `<div class="requirement-item"><div class="req-check">✓</div><span>${r}</span></div>`
+      ).join('');
+
+      const locationBadgeClass = { remote: 'badge-remote', onsite: 'badge-onsite', hybrid: 'badge-hybrid' }[job.locationType] || 'badge-remote';
+
+      const user = getUser();
+      const isStudent = user && user.role === 'student';
+      const isEmployer = user && user.role === 'employer';
+
+      const applySection = isStudent
+        ? `<button class="btn btn-primary btn-lg btn-block" id="apply-btn" onclick="openModal()">Apply Now</button>
+           <button class="btn btn-ghost btn-block" id="save-btn">♡ Save Job</button>`
+        : !user
+          ? `<a href="login.html" class="btn btn-primary btn-lg btn-block">Login to Apply</a>`
+          : `<div class="alert alert-info">Employers cannot apply to jobs.</div>`;
+
+      document.getElementById('job-detail-content').innerHTML = `
+        <div class="job-detail-layout">
+          <div class="job-detail-main">
+            <button class="back-btn" onclick="history.back()">
+              ← Back to Jobs
+            </button>
+
+            <div class="job-detail-header">
+              <div class="company-logo">${getInitials(job.company)}</div>
+              <div class="job-detail-header-info">
+                <h1>${job.title}</h1>
+                <div class="job-detail-meta">
+                  <span>🏢 ${job.company}</span>
+                  <span>📍 ${job.location}</span>
+                  <span>🕐 Posted ${timeAgo(job.createdAt)}</span>
+                  <span>👥 ${job.applicantsCount || 0} applicants</span>
+                </div>
+                <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+                  <span class="badge ${job.type === 'internship' ? 'badge-internship' : 'badge-job'}">${job.type === 'internship' ? 'Internship' : 'Full-time'}</span>
+                  <span class="badge ${locationBadgeClass}">${job.locationType}</span>
+                  ${job.paymentVerified ? '<span class="badge badge-verified">✓ Payment Verified</span>' : ''}
+                  <span class="badge" style="background:#F3F4F6;color:var(--text-secondary)">${job.experience || 'Any'} level</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="job-detail-section">
+              <h2>About the Role</h2>
+              <p style="white-space:pre-line">${job.description}</p>
+            </div>
+
+            ${requirements ? `
+            <div class="job-detail-section">
+              <h2>Requirements</h2>
+              <div class="requirements-list">${requirements}</div>
+            </div>` : ''}
+
+            <div class="job-detail-section">
+              <h2>Skills & Technologies</h2>
+              <div class="skills-tags">${skills || '<span class="text-muted">No specific skills listed</span>'}</div>
+            </div>
+
+            ${job.employer ? `
+            <div class="job-detail-section">
+              <h2>About the Company</h2>
+              <p style="color:var(--text-secondary)">
+                Posted by <strong>${job.employer.name}</strong>
+                ${job.employer.company ? `at <strong>${job.employer.company}</strong>` : ''}.
+              </p>
+            </div>` : ''}
+          </div>
+
+          <!-- Sidebar -->
+          <div class="detail-sidebar">
+            <div class="detail-sidebar-card">
+              <h3>Quick Apply</h3>
+              <div class="apply-btn-group" id="apply-btn-group">
+                ${applySection}
+              </div>
+            </div>
+
+            <div class="detail-sidebar-card">
+              <h3>Job Overview</h3>
+              <div class="meta-list">
+                <div class="meta-item">
+                  <div class="meta-icon">💼</div>
+                  <div class="meta-item-info">
+                    <div class="meta-item-label">Job Type</div>
+                    <div class="meta-item-value">${job.type === 'internship' ? 'Internship' : 'Full-time'}</div>
+                  </div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-icon">📍</div>
+                  <div class="meta-item-info">
+                    <div class="meta-item-label">Location</div>
+                    <div class="meta-item-value">${job.location} (${job.locationType})</div>
+                  </div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-icon">💰</div>
+                  <div class="meta-item-info">
+                    <div class="meta-item-label">Salary</div>
+                    <div class="meta-item-value">${formatSalary(job.salaryMin, job.salaryMax, job.type)}</div>
+                  </div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-icon">📅</div>
+                  <div class="meta-item-info">
+                    <div class="meta-item-label">Deadline</div>
+                    <div class="meta-item-value">${formatDate(job.deadline)}</div>
+                  </div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-icon">🎯</div>
+                  <div class="meta-item-info">
+                    <div class="meta-item-label">Openings</div>
+                    <div class="meta-item-value">${job.openings} position${job.openings !== 1 ? 's' : ''}</div>
+                  </div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-icon">📊</div>
+                  <div class="meta-item-info">
+                    <div class="meta-item-label">Experience</div>
+                    <div class="meta-item-value" style="text-transform:capitalize">${job.experience || 'Any'}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-sidebar-card">
+              <h3>Share this Job</h3>
+              <button class="btn btn-ghost btn-block" onclick="copyJobLink()">🔗 Copy Link</button>
+            </div>
+          </div>
+        </div>`;
+
+      // Save button toggle
+      const saveBtn = document.getElementById('save-btn');
+      if (saveBtn) {
+        const saved = JSON.parse(localStorage.getItem('savedJobs') || '[]');
+        if (saved.includes(job._id)) {
+          saveBtn.textContent = '♥ Saved';
+          saveBtn.style.color = 'var(--danger)';
+        }
+        saveBtn.addEventListener('click', () => {
+          const saved = JSON.parse(localStorage.getItem('savedJobs') || '[]');
+          if (saved.includes(job._id)) {
+            const updated = saved.filter(id => id !== job._id);
+            localStorage.setItem('savedJobs', JSON.stringify(updated));
+            saveBtn.textContent = '♡ Save Job';
+            saveBtn.style.color = '';
+            showToast('Job removed from saved.', 'info');
+          } else {
+            saved.push(job._id);
+            localStorage.setItem('savedJobs', JSON.stringify(saved));
+            saveBtn.textContent = '♥ Saved';
+            saveBtn.style.color = 'var(--danger)';
+            showToast('Job saved!', 'success');
+          }
+        });
+      }
+    }
+
+    function openModal() {
+      const user = getUser();
+      if (!user) { window.location.href = 'login.html'; return; }
+      document.getElementById('apply-modal').classList.remove('hidden');
+      document.getElementById('cover-letter').value = '';
+    }
+
+    function closeModal() {
+      document.getElementById('apply-modal').classList.add('hidden');
+    }
+
+    async function submitApplication() {
+      const btn = document.getElementById('submit-apply-btn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+      const coverLetter = document.getElementById('cover-letter').value.trim();
+
+      try {
+        const res = await fetch(`${API}/applications/${currentJobId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeader() },
+          body: JSON.stringify({ coverLetter }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+
+        closeModal();
+        showToast('Application submitted successfully!', 'success');
+
+        const applyBtn = document.getElementById('apply-btn');
+        if (applyBtn) {
+          applyBtn.textContent = '✓ Applied';
+          applyBtn.disabled = true;
+          applyBtn.style.background = 'var(--success)';
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Submit Application';
+      }
+    }
+
+    function copyJobLink() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        showToast('Link copied to clipboard!', 'success');
+      });
+    }
+
+    // Close modal on overlay click
+    document.getElementById('apply-modal').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    // --- Init ---
+    const jobId = new URLSearchParams(window.location.search).get('id');
+    renderNavbar();
+    if (jobId) {
+      loadJob(jobId);
+    } else {
+      document.getElementById('job-detail-content').innerHTML = `
+        <div class="empty-state" style="padding:80px 0">
+          <h3>No job specified</h3>
+          <a href="index.html" class="btn btn-primary mt-16">Browse Jobs</a>
+        </div>`;
+    }
+  </script>
+</body>
+</html>
